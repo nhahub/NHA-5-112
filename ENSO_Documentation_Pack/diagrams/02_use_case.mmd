@@ -1,0 +1,10 @@
+flowchart LR
+  Analyst([Analyst / Dashboard User]) --> U1((Explore ENSO overview))
+  Analyst --> U2((Compare regional rainfall))
+  Analyst --> U3((Select country deep dive))
+  Analyst --> U4((Review trend and food-security insights))
+  Maintainer([Data Engineer / Maintainer]) --> U5((Collect source data))
+  Maintainer --> U6((Load SQL Server staging))
+  Maintainer --> U7((Run dbt models and tests))
+  U5 --> U6 --> U7
+  U7 --> U1

@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph Collection
+    C1[collect_data.py]
+    C2[Manual HDX file]
+    C3[Jupyter notebooks]
+  end
+  subgraph Warehouse
+    W1[Incremental loader]
+    W2[(SQL Server staging)]
+    W3[dbt bronze]
+    W4[dbt silver]
+    W5[dbt gold]
+  end
+  subgraph Consumption
+    P1[Power BI dashboard 1]
+    P2[Power BI dashboard 2]
+    P3[Power BI dashboard 3]
+    P4[Power BI dashboard 4]
+  end
+  C1 --> W1
+  C2 --> W1
+  C1 --> C3
+  W1 --> W2 --> W3 --> W4 --> W5
+  W5 --> P1
+  W5 --> P2
+  W5 --> P3
+  W5 --> P4

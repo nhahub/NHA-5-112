@@ -1,0 +1,19 @@
+sequenceDiagram
+  participant M as Maintainer
+  participant C as Python Collector
+  participant F as NOAA/FAO Sources
+  participant L as Incremental Loader
+  participant S as SQL Server Staging
+  participant D as dbt
+  participant P as Power BI
+  M->>C: Run collect_data.py
+  C->>F: Request source files
+  F-->>C: CSV / NetCDF / workbook / ZIP
+  C-->>M: Write standardized CSVs and summary
+  M->>L: Run loader --check / --dry-run / load
+  L->>S: Insert new business-key rows
+  M->>D: Run dbt build
+  D->>S: Read staging sources
+  D->>D: Build bronze, silver, gold + tests
+  D-->>M: Build and test results
+  M->>P: Refresh report

@@ -1,0 +1,12 @@
+flowchart LR
+  subgraph Local_or_Server_Environment
+    A[Python 3.12 runtime]
+    B[CSV files / data folder]
+    C[SQL Server instance]
+    D[dbt project + local profiles]
+    E[Power BI Desktop / approved workspace]
+  end
+  A --> B --> C
+  D --> C
+  C --> E
+  Secrets[(Environment variables / local profiles)] -. credentials .-> D

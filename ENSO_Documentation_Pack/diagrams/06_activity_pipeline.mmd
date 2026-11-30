@@ -1,0 +1,14 @@
+flowchart TD
+  A([Start]) --> B[Collect NOAA and FAO files]
+  B --> C{All required files available?}
+  C -- No --> D[Record source failure / retry manually]
+  D --> E[Inspect available files and decide whether partial refresh is acceptable]
+  C -- Yes --> F[Explore raw data and quality]
+  E --> F
+  F --> G[Incremental load to SQL Server]
+  G --> H[Run dbt build and tests]
+  H --> I{Critical tests pass?}
+  I -- No --> J[Investigate model / source issue]
+  J --> H
+  I -- Yes --> K[Refresh Power BI]
+  K --> L([End])

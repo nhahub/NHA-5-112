@@ -1,0 +1,12 @@
+flowchart LR
+  A[NOAA CPC / NOAA PSL] --> B[Python collector]
+  C[FAO / FAOSTAT] --> B
+  D[HDX ENSO events - manual] --> E[Raw CSV data]
+  B --> E[Raw CSV data]
+  E --> F[Jupyter source exploration]
+  E --> G[Incremental Python loader]
+  G --> H[(SQL Server ENSO_DB staging)]
+  H --> I[dbt Bronze]
+  I --> J[dbt Silver]
+  J --> K[dbt Gold]
+  K --> L[Power BI - 4 dashboards]

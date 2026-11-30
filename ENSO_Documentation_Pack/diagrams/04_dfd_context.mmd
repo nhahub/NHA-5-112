@@ -1,0 +1,11 @@
+flowchart LR
+  User[Analyst] -->|Filters / questions| BI[Power BI]
+  BI -->|Queries curated views| Gold[(SQL Server gold)]
+  Gold --> Silver[(dbt silver)]
+  Silver --> Bronze[(dbt bronze)]
+  Bronze --> Staging[(SQL Server staging)]
+  Sources[NOAA / FAO / HDX] --> Collector[Python collection]
+  Collector --> Raw[(CSV source files)]
+  Raw --> Loader[Incremental loader]
+  Loader --> Staging
+  Maintainer[Maintainer] -->|Refresh / validate| Collector

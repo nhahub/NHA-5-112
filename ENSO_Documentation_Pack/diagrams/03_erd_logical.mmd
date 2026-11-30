@@ -1,0 +1,24 @@
+erDiagram
+  DIM_DATE ||--o{ FACT_ENSO_MONTHLY : date_key
+  DIM_DATE ||--o{ FACT_PRECIPITATION : date_key
+  DIM_DATE ||--o{ FACT_PRECIP_ANOMALY : date_key
+  DIM_DATE ||--o{ FACT_FOOD_PRICE_MONTHLY : date_key
+  DIM_DATE ||--o{ FACT_NINO_REGION_SST : date_key
+  DIM_YEAR ||--o{ FACT_CROP_PRODUCTION : year_num
+  DIM_YEAR ||--o{ FACT_FOOD_PRICE_ANNUAL : year_num
+  DIM_ENSO_PHASE ||--o{ FACT_ENSO_MONTHLY : phase_id
+  DIM_ENSO_EVENT ||--o{ FACT_ENSO_MONTHLY : event_id
+  DIM_INTENSITY ||--o{ FACT_ENSO_MONTHLY : intensity_id
+  DIM_AREA ||--o{ FACT_CROP_PRODUCTION : area_code
+  DIM_ITEM ||--o{ FACT_CROP_PRODUCTION : item_code
+  DIM_ELEMENT ||--o{ FACT_CROP_PRODUCTION : element_code
+  DIM_FLAG ||--o{ FACT_CROP_PRODUCTION : flag_code
+  DIM_LOCATION ||--o{ FACT_PRECIPITATION : location_id
+  DIM_NINO_REGION ||--o{ FACT_NINO_REGION_SST : region_id
+  DIM_FOOD_INDEX ||--o{ FACT_FOOD_PRICE_MONTHLY : food_index_id
+  DIM_FOOD_INDEX ||--o{ FACT_FOOD_PRICE_ANNUAL : food_index_id
+  DIM_AREA ||--o{ FACT_YIELD_ANOMALY : area_code
+  DIM_ITEM ||--o{ FACT_YIELD_ANOMALY : item_code
+  DIM_YEAR ||--o{ FACT_YIELD_ANOMALY : year_num
+  DIM_AREA ||--o{ FACT_FOOD_SECURITY_RISK : area_code
+  DIM_LOCATION ||--o{ FACT_FOOD_SECURITY_RISK : location_id

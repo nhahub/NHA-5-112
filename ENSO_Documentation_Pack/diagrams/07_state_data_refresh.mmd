@@ -1,0 +1,13 @@
+stateDiagram-v2
+  [*] --> NotStarted
+  NotStarted --> Collecting
+  Collecting --> RawReady: files written
+  Collecting --> CollectionFailed: source error
+  CollectionFailed --> Collecting: retry / rerun
+  RawReady --> StagingLoaded: incremental load succeeds
+  StagingLoaded --> Transforming: dbt build
+  Transforming --> Validated: tests pass
+  Transforming --> ValidationFailed: tests fail
+  ValidationFailed --> Transforming: fix and rebuild
+  Validated --> DashboardRefreshed: Power BI refresh
+  DashboardRefreshed --> [*]
