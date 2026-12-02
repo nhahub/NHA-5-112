@@ -48,12 +48,12 @@ ENSO Event → Rainfall Anomaly → Crop Yield Anomaly → Food Price Response �
 - **Free, credible data**: Everything comes from official sources (NOAA, FAO), not scraped or unverified data.
 - **Broad skill demonstration**: time series analysis, data cleaning (wide-to-long reshaping, NetCDF handling), statistical analysis (correlation, lag analysis, anomaly detection, detrending), and dashboard/BI design.
 - **Strong narrative**: "when ENSO shifts, here's what happens to rainfall, then yields, then prices, in these specific countries."
-- **A live case study**: the data currently shows a strong El Niño developing in 2026 (ONI = +1.8 for JJA 2026; Niño 3.4 anomaly +2.52 °C and Niño 1+2 anomaly +4.08 °C in Aug 2026). The Early Warning dashboard is therefore not purely historical — it tracks an event in progress.
+- **A live case study**: the data currently shows a strong El Niño developing in 2026 (ONI = +1.8 for JJA 2026; Niño 3.4 anomaly +2.52 °C and Niño 1+2 anomaly +4.08 °C in Aug 2026). The Trend & Food-Security dashboard (with its early-warning panel) is therefore not purely historical — it tracks an event in progress.
 - **Honest statistics**: the project reports weak or mixed relationships as such (see Section 7), instead of forcing a causal story.
 
 ---
 
-## 3. Dashboard Plan (5 Dashboards)
+## 3. Dashboard Plan (4 Dashboards)
 
 ### Dashboard 1 — ENSO Overview
 General view of the phenomenon over time.
@@ -89,26 +89,17 @@ Detailed, user-selectable analysis for a single country.
 
 ---
 
-### Dashboard 4 — ENSO Trend & Early Warning
-Shifts the project from "explaining the past" to "reading the near future." No machine learning — built on trend detection and historical pattern matching. It is a **trend + analog view, not a forecast**.
+### Dashboard 4 — Trend & Food-Security Insights
+Consolidates the former "Trend & Early Warning" and "Climate & Food Security Impact" dashboards. It shifts the project from "explaining the past" to "reading the near future" and connects ENSO to crop yields and food prices. No machine learning — built on trend detection and historical pattern matching. It is a **trend + analog view, not a forecast**.
 - Current ENSO status: latest ONI value and classification (JJA 2026: +1.8, strong El Niño conditions)
 - Trend indicator: direction of ONI over the last 3–6 months; Niño 1+2 / 3 / 3.4 / 4 anomalies for the latest month
 - Historical analog: the past year whose Jan–Aug ONI trajectory is closest (RMSE) to 2026 — currently **1997**, followed by 1957, 1965, 1972 and 2023
-- Risk outlook: which countries/crops were historically hit in comparable events (e.g. 1997, 2015, 2023) and would be watched if the trend continues
-
-**Data used:** ONI + Niño indices (+ yields from FAOSTAT for the risk outlook)
-
----
-
-### Dashboard 5 — Climate & Food Security Impact
-Connects ENSO to crop yields and food prices.
 - ENSO phase timeline as a reference layer at the top
-- Global food price response (FAO sub-indices) around El Niño / La Niña periods
+- Global food price response (FAO sub-indices) around El Niño / La Niña periods, with the lag correlation between ONI and each sub-index (monthly)
 - Yield anomaly (detrended) by country and crop in El Niño vs. La Niña vs. Neutral years
-- Country food-security risk score = precipitation anomaly + yield anomaly (+ optional import exposure for Egypt)
-- Lag correlation between ONI and FAO price sub-indices (monthly)
+- Risk outlook: country food-security risk score = precipitation anomaly + yield anomaly (+ optional import exposure for Egypt), and which countries/crops were historically hit in comparable events (e.g. 1997, 2015, 2023)
 
-**Data used:** ONI + GPCP + FAO Food Price Index + FAOSTAT QCL (crop production)
+**Data used:** ONI + Niño indices + GPCP + FAO Food Price Index + FAOSTAT QCL (crop production)
 
 > FAO price indices are **global**, not per country. The country-level risk score therefore uses rainfall and yield, and price enters as a global layer.
 
@@ -121,10 +112,9 @@ Connects ENSO to crop yields and food prices.
 | 1 | ENSO Overview | Phenomenon classification | ONI |
 | 2 | Regional Climate Impact | Rainfall | ONI + Niño indices + GPCP |
 | 3 | Regional Deep Dive | Detailed rainfall response | ONI + Niño indices + GPCP |
-| 4 | Trend & Early Warning | Current event, analogs | ONI + Niño indices |
-| 5 | Climate & Food Security | Yields and prices | ONI + GPCP + FFPI + FAOSTAT QCL |
+| 4 | Trend & Food-Security Insights | Current event, analogs, yields and prices | ONI + Niño indices + GPCP + FFPI + FAOSTAT QCL |
 
-**Architectural note:** ONI is the backbone across all five dashboards — it appears as a reference layer in every one, which gives the project strong internal consistency.
+**Architectural note:** ONI is the backbone across all four dashboards — it appears as a reference layer in every one, which gives the project strong internal consistency.
 
 ### 4.1 Repository Structure
 
@@ -257,7 +247,7 @@ Rules of the workflow:
 | SQL Server staging + incremental loader | Arsany Safwat | Done: `staging` schema and `load_staging_Incremental.py` |
 | dbt bronze , silver and gold layers | Arsany Safwat | Built: 9 bronze models, 12 silver models, 3 seeds, 10 SQL tests |
 | Answering Business Questions | Kareem Ehab | Not started |
-| Power BI dashboards (5) | Abdelrahman Tarek, Youssef Zaki | Not started |
+| Power BI dashboards (4) | Abdelrahman Tarek, Youssef Zaki | Not started |
 
 ## 5. Data Sources
 
@@ -447,7 +437,7 @@ DATA SOURCES (NOAA + FAO)
 | 3 | Data exploration | Ahmed Mostafa, Julia Ayman | One notebook per raw file; notes on quality issues that become dbt rules | `notebooks/` |
 | 4 | Data warehousing building | Arsany Safwat | SQL Server `ENSO_DB`, `staging` schema, incremental loader, dbt bronze and silver layers | `dbt/` + `load_staging_Incremental.py` |
 | 5 | Data analysis and answering business questions | Kareem Ehab | Anomalies, correlation, lag analysis, analogs, risk score in SQL (dbt gold layer) | Gold tables / views |
-| 6 | Data visualization | Abdelrahman Tarek, Youssef Zaki | The 5 Power BI dashboards on top of the gold layer | `dashboards/` |
+| 6 | Data visualization | Abdelrahman Tarek, Youssef Zaki | The 4 Power BI dashboards on top of the gold layer | `dashboards/` |
 
 ### 9.2 Workflow and hand-offs
 
