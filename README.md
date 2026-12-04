@@ -48,73 +48,93 @@ ENSO Event → Rainfall Anomaly → Crop Yield Anomaly → Food Price Response �
 - **Free, credible data**: Everything comes from official sources (NOAA, FAO), not scraped or unverified data.
 - **Broad skill demonstration**: time series analysis, data cleaning (wide-to-long reshaping, NetCDF handling), statistical analysis (correlation, lag analysis, anomaly detection, detrending), and dashboard/BI design.
 - **Strong narrative**: "when ENSO shifts, here's what happens to rainfall, then yields, then prices, in these specific countries."
-- **A live case study**: the data currently shows a strong El Niño developing in 2026 (ONI = +1.8 for JJA 2026; Niño 3.4 anomaly +2.52 °C and Niño 1+2 anomaly +4.08 °C in Aug 2026). The Trend & Food-Security dashboard (with its early-warning panel) is therefore not purely historical — it tracks an event in progress.
+- **A live case study**: the data currently shows a strong El Niño developing in 2026 (ONI = +1.8 for JJA 2026; Niño 3.4 anomaly +2.52 °C and Niño 1+2 anomaly +4.08 °C in Aug 2026). The Trend & Early Warning and Food Security Impact pages are therefore not purely historical — it tracks an event in progress.
 - **Honest statistics**: the project reports weak or mixed relationships as such (see Section 7), instead of forcing a causal story.
 
 ---
 
-## 3. Dashboard Plan (4 Dashboards)
+## 3. Dashboards (Power BI report, 5 pages)
 
-### Dashboard 1 — ENSO Overview
+The dashboards are one Power BI file, `dashboards/ENSO_Dashboards.pbix`. It connects in **Import** mode to the `gold` schema of `ENSO_DB` on SQL Server (`localhost\SQLEXPRESS`) and never reads raw files. The model loads the 24 gold tables (12 dimensions + 12 facts), a `Measures` table with 32 DAX measures, and a custom theme in the ENSO colours. Every page is 1280 × 720 with slicers on top, four KPI cards under them, and charts below.
+
+The earlier plan had four dashboards. The built report keeps the same content but arranges it in five pages: Regional Climate Impact and Regional Deep Dive share one page, the risk map got its own page, and Trend & Food-Security Insights is split in two (Trend & Early Warning, Food Security Impact).
+
+### Page 1 — ENSO Overview
 General view of the phenomenon over time.
-- ONI timeline (1950–present)
-- KPI cards: number of El Niño/La Niña events, average duration, strongest historical event
-- Yearly classification chart (El Niño / La Niña / Neutral)
-- Intensity distribution (weak / moderate / strong / very strong)
+- Slicers: ENSO Phase, Intensity Threshold, Observation Year
+- KPI cards: Total Historical Events, Avg Event Duration, Niño SST Anomaly (°C), Production Volatility
+- Monthly SST anomaly timeline (1982–2026)
+- Events by ENSO phase (donut) and average duration by phase (bar)
 
-**Data used:** ONI
-
----
-
-### Dashboard 2 — Regional Climate Impact
-ENSO's effect on **rainfall** across the 14 selected countries.
-- Map view of the selected countries (agricultural-region reference points, see Section 5.2)
-- Precipitation anomaly comparison across El Niño / La Niña / Neutral phases
-- Sea-surface-temperature context from the four Niño regions
-
-**Data used:** ONI + Niño indices + GPCP
-
-> Temperature anomalies were removed from the original plan because no temperature dataset is part of the project. If time allows, a country-level temperature source (e.g. Berkeley Earth or ERA5) can be added as an optional extension.
+**Data used:** ONI events + Niño indices (+ FAOSTAT for the volatility card)
 
 ---
 
-### Dashboard 3 — Regional Deep Dive
-Detailed, user-selectable analysis for a single country.
-- Dropdown to pick a country
-- Comparative time series (monthly precipitation vs. its monthly climatology)
-- Correlation coefficient between ONI and local precipitation anomaly
-- Lag analysis chart (does the effect show up after 0, 1, 3, or 6 months?) — **monthly data only**
+### Page 2 — Regional Climate & Deep Dive
+ENSO's effect on **rainfall**, with a country selector.
+- Slicers: Country Focus, ENSO Phase
+- KPI cards: Observed Rainfall, Normal Baseline, Peak Drought Deficit, Rainfall Sensitivity (r)
+- Historical precipitation anomaly trend (2000–2026)
+- Precipitation anomaly, El Niño vs La Niña, by country (mm/day)
+- Standardized rainfall z-score, El Niño vs La Niña, by country
 
-**Data used:** ONI + Niño indices + GPCP
+**Data used:** ONI + GPCP
 
 ---
 
-### Dashboard 4 — Trend & Food-Security Insights
-Consolidates the former "Trend & Early Warning" and "Climate & Food Security Impact" dashboards. It shifts the project from "explaining the past" to "reading the near future" and connects ENSO to crop yields and food prices. No machine learning — built on trend detection and historical pattern matching. It is a **trend + analog view, not a forecast**.
-- Current ENSO status: latest ONI value and classification (JJA 2026: +1.8, strong El Niño conditions)
-- Trend indicator: direction of ONI over the last 3–6 months; Niño 1+2 / 3 / 3.4 / 4 anomalies for the latest month
-- Historical analog: the past year whose Jan–Aug ONI trajectory is closest (RMSE) to 2026 — currently **1997**, followed by 1957, 1965, 1972 and 2023
-- ENSO phase timeline as a reference layer at the top
-- Global food price response (FAO sub-indices) around El Niño / La Niña periods, with the lag correlation between ONI and each sub-index (monthly)
-- Yield anomaly (detrended) by country and crop in El Niño vs. La Niña vs. Neutral years
-- Risk outlook: country food-security risk score = precipitation anomaly + yield anomaly (+ optional import exposure for Egypt), and which countries/crops were historically hit in comparable events (e.g. 1997, 2015, 2023)
+### Page 3 — Regional Climate (Map)
+Which countries carry the most climate and food risk.
+- Slicers: Country Focus, Crop Commodity
+- Ranked table: Composite Food Security Risk Score, production-weighted yield volatility, mean yield anomaly in El Niño and La Niña
+- Filled world map coloured by the risk score, with the same numbers in the tooltip
 
-**Data used:** ONI + Niño indices + GPCP + FAO Food Price Index + FAOSTAT QCL (crop production)
+**Data used:** GPCP (rain sensitivity) + FAOSTAT QCL (yield sensitivity)
 
-> FAO price indices are **global**, not per country. The country-level risk score therefore uses rainfall and yield, and price enters as a global layer.
+---
+
+### Page 4 — Trend & Early Warning
+Reading the near future. No machine learning: trend and history only. It is a **trend view, not a forecast**.
+- Slicers: Niño Region, Intensity Threshold, Crop Commodity
+- KPI cards: Niño SST Anomaly, Rainfall Sensitivity, Production Volatility, Historical Analogs (event count)
+- Multi-region SST anomaly timeline
+- Mean crop yield anomaly by crop, in El Niño years and in La Niña years
+
+**Data used:** Niño indices + ONI events + GPCP + FAOSTAT QCL
+
+---
+
+### Page 5 — Food Security Impact
+Food prices and yields.
+- Slicers: Food Price Index, ENSO Phase, Country Focus, Crop Commodity
+- KPI cards: Food Security Risk, Food Price Index (nominal), Food Inflation YoY (%), Peak Real Food Index
+- FAO Food Price Index YoY inflation trend (1990–2026)
+- Food inflation YoY by price category, El Niño vs La Niña
+- Crop yield anomaly by crop, El Niño vs La Niña
+
+**Data used:** FAO Food Price Index + FAOSTAT QCL + ONI
+
+> FAO price indices are **global**, not per country. The country risk score therefore uses rainfall and yield, and price enters as a global layer.
 
 ---
 
 ## 4. Summary Table
 
-| # | Dashboard | Focus | Data Sources |
+| # | Page | Focus | Data Sources |
 |---|---|---|---|
-| 1 | ENSO Overview | Phenomenon classification | ONI |
-| 2 | Regional Climate Impact | Rainfall | ONI + Niño indices + GPCP |
-| 3 | Regional Deep Dive | Detailed rainfall response | ONI + Niño indices + GPCP |
-| 4 | Trend & Food-Security Insights | Current event, analogs, yields and prices | ONI + Niño indices + GPCP + FFPI + FAOSTAT QCL |
+| 1 | ENSO Overview | Phenomenon classification | ONI + Niño indices |
+| 2 | Regional Climate & Deep Dive | Rainfall by country | ONI + GPCP |
+| 3 | Regional Climate (Map) | Country risk ranking | GPCP + FAOSTAT QCL |
+| 4 | Trend & Early Warning | Current event and yield response | Niño indices + ONI + GPCP + FAOSTAT QCL |
+| 5 | Food Security Impact | Food prices and yields | FFPI + FAOSTAT QCL + ONI |
 
-**Architectural note:** ONI is the backbone across all four dashboards — it appears as a reference layer in every one, which gives the project strong internal consistency.
+**Architectural note:** ENSO phase and the Niño regions are the backbone across the pages, so every chart can be read against the same climate signal.
+
+### 3.1 How the report is built
+
+- **Source:** the 24 `gold` tables of `ENSO_DB`, loaded in Import mode from SQL Server.
+- **Model:** a star schema. Dimensions: `dim_date`, `dim_year`, `dim_area`, `dim_item`, `dim_element`, `dim_flag`, `dim_enso_phase`, `dim_enso_event`, `dim_intensity`, `dim_nino_region`, `dim_food_index`, `dim_location`. Facts: `fact_enso_monthly`, `fact_enso_year`, `fact_nino_region_sst`, `fact_precipitation`, `fact_precip_anomaly`, `fact_crop_production`, `fact_yield_anomaly`, `fact_yield_sensitivity`, `fact_food_security_risk`, `fact_food_price_monthly`, `fact_food_price_annual`, `fact_food_price_yoy`.
+- **Measures (DAX):** event counts and durations, SST and precipitation anomalies, El Niño / La Niña yield anomaly, production-weighted yield volatility, rain sensitivity, composite risk score and risk level, headline and sub-index FFPI (nominal, real, YoY), and colour helpers for phases and risk levels.
+- **Interaction:** slicers on every page; each page's slicers filter its own charts.
 
 ### 4.1 Repository Structure
 
@@ -226,7 +246,7 @@ Connection settings come from environment variables (`DBT_SQLSERVER_HOST_001`, `
 | `staging` (source) | `staging` | The raw text tables loaded in Step 2 (`models/staging/_sources.yml`) |
 | `bronze` (`brz_*`) | `bronze` | Incremental models, one per staging table: types the columns, keeps the raw values and the audit columns |
 | `silver` (`slv_*`) | `silver` | Cleaned, normalized tables: `slv_area`, `slv_item`, `slv_element`, `slv_flag`, `slv_crop_production`, `slv_enso_monthly`, `slv_oni_centered` (ONI placed on the centre month), `slv_nino_region_sst`, `slv_precipitation`, `slv_food_price_monthly`, `slv_food_price_annual`, `slv_series_quality` |
-| `gold` | `gold` | Analysis tables and dashboard views read by Power BI (not built yet) |
+| `gold` | `gold` | 24 analysis tables (12 dimensions + 12 facts) read by Power BI |
 
 Seeds (`seeds/`) hold the small parameter tables: `analysis_parameters` (analysis years 1982–2024, minimum years per group, sensitivity threshold −3%, quality limits), `gpcp_locations`, `item_classification`. Tests (`tests/` and `schema.yml` files) check row counts against staging, unique keys, null rules (e.g. a value may be NULL only when the flag is `M`), contiguous ENSO months and seed codes.
 
@@ -245,9 +265,9 @@ Rules of the workflow:
 | Business questions | Julia Ayman | Prepared: 30 questions, all answerable from the data already in the project, with the dashboard each one feeds |
 | Data model (ERD v3) | Ahmed Mostafa (design), Arsany Safwat (implementation) | Prepared: star schema matched to the real files; core tables loaded 1:1 from the raw data, derived tables computed from them. To be added to `docs/` |
 | SQL Server staging + incremental loader | Arsany Safwat | Done: `staging` schema and `load_staging_Incremental.py` |
-| dbt bronze , silver and gold layers | Arsany Safwat | Built: 9 bronze models, 12 silver models, 3 seeds, 10 SQL tests |
+| dbt bronze, silver and gold layers | Arsany Safwat | Built: 9 bronze models, 12 silver models, 3 seeds, 24 gold tables, 10 SQL tests |
 | Answering Business Questions | Kareem Ehab | Not started |
-| Power BI dashboards (4) | Abdelrahman Tarek, Youssef Zaki | Not started |
+| Power BI report, 5 pages (`ENSO_Dashboards.pbix`) | Abdelrahman Tarek, Youssef Zaki | Built (first version): connected to the gold layer; see Section 3 and the open items |
 
 ## 5. Data Sources
 
@@ -407,7 +427,7 @@ DATA SOURCES (NOAA + FAO)
 | Detrending and yield anomaly | Per country-crop linear trend (least-squares slope and intercept from window sums) → % deviation from trend |
 | Correlation | Pearson correlation from window sums between the ONI and the rainfall / price series |
 | Lag analysis (monthly only) | Join the series to itself on a date shifted by 0–12 months (or `lag()`), then the correlation per lag |
-| Analog matching (Dashboard 4) | RMSE between the current Jan–Aug ONI path and each past year (`sqrt(avg(power(a - b, 2)))`) |
+| Analog matching (planned; not yet on a page) | RMSE between the current Jan–Aug ONI path and each past year (`sqrt(avg(power(a - b, 2)))`) |
 | Risk score | Combination of the rainfall and yield anomalies in a mart model |
 
 **Cleaning checklist** (each item is implemented in a dbt staging/intermediate model)
@@ -437,7 +457,7 @@ DATA SOURCES (NOAA + FAO)
 | 3 | Data exploration | Ahmed Mostafa, Julia Ayman | One notebook per raw file; notes on quality issues that become dbt rules | `notebooks/` |
 | 4 | Data warehousing building | Arsany Safwat | SQL Server `ENSO_DB`, `staging` schema, incremental loader, dbt bronze and silver layers | `dbt/` + `load_staging_Incremental.py` |
 | 5 | Data analysis and answering business questions | Kareem Ehab | Anomalies, correlation, lag analysis, analogs, risk score in SQL (dbt gold layer) | Gold tables / views |
-| 6 | Data visualization | Abdelrahman Tarek, Youssef Zaki | The 4 Power BI dashboards on top of the gold layer | `dashboards/` |
+| 6 | Data visualization | Abdelrahman Tarek, Youssef Zaki | The Power BI report (5 pages) on top of the gold layer | `dashboards/` |
 
 ### 9.2 Workflow and hand-offs
 
@@ -481,13 +501,19 @@ Working rules: every transformation after the staging load is a version-controll
 
 ## 11. Open Items / Still To Confirm
 
-- Build the dbt **gold** layer (analysis tables and dashboard views) on top of silver, then connect Power BI to it.
 - Add `sqlalchemy`, `pyodbc` and `jupyter` to the Python requirements used for collection and exploration, and keep the dbt packages in `ENSO DBT/Requirements.txt`.
 - Re-save `ENSO DBT/Requirements.txt` as UTF-8 (it is currently UTF-16, which `pip` cannot read) and remove the duplicated package list inside it.
 - Add the business-questions guide and the ERD v3 diagram and SQL to `docs/`.
 - Add Argentina, Thailand, Malaysia, Philippines (and the revised reference points) to the GPCP extract; extend GPCP to 1982.
-- Decide whether to add a temperature source (Berkeley Earth / ERA5) or leave Dashboard 2 rainfall-only.
+- Decide whether to add a temperature source (Berkeley Earth / ERA5) or leave the rainfall pages rainfall-only.
 - Decide whether the optional Meat/Dairy items (cattle meat, raw milk) are included.
-- Whether MEI/SOI get added as an optional cross-validation layer on Dashboard 1, time permitting.- Decide whether to add a temperature source (Berkeley Earth / ERA5) or leave Dashboard 2 rainfall-only.
-- Decide whether the optional Meat/Dairy items (cattle meat, raw milk) are included.
-- Whether MEI/SOI get added as an optional cross-validation layer on Dashboard 1, time permitting.
+- Whether MEI/SOI get added as an optional cross-validation layer on the Overview page, time permitting.
+- **Power BI fixes (first version):**
+  - The "Niño SST Anomaly" card and the Overview timeline average all Niño regions; filter them to Niño 3.4 (or relabel them).
+  - The "Historical Analogs" card shows the event count, not analogs; add the RMSE analog table from the gold layer.
+  - Four one-to-one relationships filter in both directions (`dim_location`–`dim_area`, `fact_food_security_risk`–`dim_area`, `fact_enso_monthly`–`dim_date`, `fact_enso_year`–`dim_year`); make them dimension → fact, one direction.
+  - Three relationships are inactive and unused (`fact_enso_year` and `fact_enso_monthly` to `dim_intensity`, `fact_food_security_risk` to `dim_location`); delete them or add `USERELATIONSHIP` measures.
+  - Remove the blank-named duplicate measure and the unused `Lag Months Parameter`, or use it for a lag chart.
+  - Country slicers list all areas although rainfall exists for 10–14; limit them to countries with data.
+  - Show data quality (official-data share, strict series filter) on the pages.
+  - Add page navigation buttons, short interpretation notes and a server-name parameter so teammates can refresh.
