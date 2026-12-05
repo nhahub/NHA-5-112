@@ -1,0 +1,318 @@
+================================================================================
+ENSO DASHBOARDS (ENSO_Dashboards.pbix) — TABLES USED IN EACH VISUAL / GRAPH
+================================================================================
+Database / Schema : ENSO_DB (gold schema) + Embedded VertiPaq DataModel
+Measures Container: Measures (2)
+
+
+--------------------------------------------------------------------------------
+DASHBOARD 1: ENSO Overview (Page 1)
+--------------------------------------------------------------------------------
+
+[Slicers]
+1. ENSO Phase (Dropdown Slicer)
+   - Direct Table : gold dim_enso_phase [phase_name]
+
+2. Intensity Threshold (Dropdown Slicer)
+   - Direct Table : gold dim_intensity [label]
+
+3. Observation Year (Dropdown Slicer, 1982-2026)
+   - Direct Table : gold dim_year [year_num]
+
+[KPI Cards]
+4. Total Historical Events
+   - Measure      : Total ENSO Events (from Measures (2))
+   - Source Table : gold dim_enso_event [event_id]
+   - Slicer Links : gold dim_enso_phase, gold dim_intensity
+
+5. Avg Event Duration
+   - Measure      : Avg Event Duration Months (from Measures (2))
+   - Source Table : gold dim_enso_event [months]
+   - Slicer Links : gold dim_enso_phase, gold dim_intensity
+
+6. Nino 3.4 SST Anomaly (C)
+   - Measure      : Avg SST Anomaly C (from Measures (2))
+   - Source Table : gold fact_nino_region_sst [sst_anomaly]
+   - Bridge/Filter: gold dim_date, gold dim_year, gold fact_enso_monthly,
+                    gold dim_enso_event, gold dim_enso_phase, gold dim_intensity
+
+7. Production Volatility
+   - Measure      : Production Weighted Yield Volatility (from Measures (2))
+   - Source Table : gold fact_yield_sensitivity [std_anom_pct, avg_production_t]
+
+[Charts / Graphs]
+8. Monthly SST Anomaly Timeline (1982-2026) [Clustered Column Chart]
+   - X-Axis Table : gold dim_date [month_start]
+   - Measure      : Avg SST Anomaly C (from Measures (2))
+   - Source Table : gold fact_nino_region_sst [sst_anomaly]
+   - Slicer Links : gold dim_year, gold fact_enso_monthly, gold dim_enso_event,
+                    gold dim_enso_phase, gold dim_intensity
+
+9. Events by ENSO Phase [Donut Chart]
+   - Legend Table : gold dim_enso_phase [phase_name]
+   - Measure      : Total ENSO Events (from Measures (2))
+   - Source Table : gold dim_enso_event [event_id]
+
+10. Avg Duration by Phase (Months) [Clustered Bar Chart]
+    - Y-Axis Table : gold dim_enso_phase [phase_name]
+    - Measure      : Avg Event Duration Months (from Measures (2))
+    - Source Table : gold dim_enso_event [months]
+
+
+--------------------------------------------------------------------------------
+DASHBOARD 2: Regional Climate & Deep Dive (Page 2)
+--------------------------------------------------------------------------------
+
+[Slicers]
+1. Country Focus (Deep Dive) (Dropdown Slicer, 10 Monitored Countries)
+   - Direct Table : gold dim_area [area_name]
+
+2. ENSO Phase (Dropdown Slicer: El Nino / La Nina)
+   - Direct Table : gold dim_enso_phase [phase_name]
+
+[KPI Cards]
+3. Observed Rainfall
+   - Measure      : Avg Observed Precip mm_day (from Measures (2))
+   - Source Table : gold fact_precipitation [precip_mm_per_day]
+   - Bridge Tables: gold dim_area <-> gold dim_location -> gold fact_precipitation;
+                    gold dim_enso_phase -> gold dim_enso_event ->
+                    gold fact_enso_monthly <-> gold dim_date -> gold fact_precipitation
+
+4. Normal Baseline
+   - Measure      : Avg Normal Precip mm_day (from Measures (2))
+   - Source Table : gold fact_precip_anomaly [normal_mm_day]
+   - Bridge Tables: gold dim_area <-> gold dim_location -> gold fact_precip_anomaly;
+                    gold dim_enso_phase -> gold dim_enso_event ->
+                    gold fact_enso_monthly <-> gold dim_date -> gold fact_precip_anomaly
+
+5. Peak Drought Deficit
+   - Direct Agg.  : MIN(gold fact_precip_anomaly [anomaly_mm_day])
+   - Source Table : gold fact_precip_anomaly [anomaly_mm_day]
+   - Bridge Tables: gold dim_location, gold dim_date (filtered by dim_area & dim_enso_phase)
+
+6. Rainfall Sensitivity (r)
+   - Measure      : Avg Rain Sensitivity r (from Measures (2))
+   - Source Table : gold fact_food_security_risk [rain_sensitivity]
+   - Slicer Link  : gold dim_area
+
+[Charts / Graphs]
+7. Historical Precipitation Anomaly Trend (2000-2026) [Clustered Column Chart]
+   - X-Axis Table : gold dim_date [month_start]
+   - Measure      : Avg Precip Anomaly mm_day (from Measures (2))
+   - Source Table : gold fact_precip_anomaly [anomaly_mm_day]
+   - Bridge Tables: gold dim_area <-> gold dim_location;
+                    gold dim_enso_phase -> gold dim_enso_event ->
+                    gold fact_enso_monthly <-> gold dim_date
+
+8. Precipitation Anomaly: El Nino vs La Nina (mm/day) [Grouped Bar Chart]
+   - Y-Axis Table : gold dim_area [area_name]
+   - Series/Legend: gold dim_enso_phase [phase_name]
+   - Measure      : Avg Precip Anomaly mm_day (from Measures (2))
+   - Source Table : gold fact_precip_anomaly [anomaly_mm_day]
+   - Bridge Tables: gold dim_location, gold dim_enso_event,
+                    gold fact_enso_monthly, gold dim_date
+
+9. Standardized Rainfall Z-Score: El Nino vs La Nina [Grouped Bar Chart]
+   - Y-Axis Table : gold dim_area [area_name]
+   - Series/Legend: gold dim_enso_phase [phase_name]
+   - Measure      : Avg Precip Z_Score (from Measures (2))
+   - Source Table : gold fact_precip_anomaly [anomaly_z]
+   - Bridge Tables: gold dim_location, gold dim_enso_event,
+                    gold fact_enso_monthly, gold dim_date
+
+
+--------------------------------------------------------------------------------
+DASHBOARD 3: Regional Climate (Map) (Page 3)
+--------------------------------------------------------------------------------
+
+[Slicers]
+1. Country Focus (149 Scored Nations) (Dropdown Slicer)
+   - Direct Table : gold dim_area [area_name]
+
+2. Crop Commodity (Updates Table & Tooltips) (Dropdown Slicer)
+   - Direct Table : gold dim_item [item_name]
+
+[Charts / Visuals]
+3. Ranked Countries by Climate & Food Risk [Table (tableEx)]
+   - Row Table    : gold dim_area [area_name]
+   - Measures     : Composite Food Security Risk Score,
+                    Production Weighted Yield Volatility,
+                    El Nino Mean Yield Anomaly Pct,
+                    La Nina Mean Yield Anomaly Pct (from Measures (2))
+   - Source Tables: gold fact_food_security_risk [risk_score],
+                    gold fact_yield_sensitivity [std_anom_pct, avg_production_t,
+                    mean_anom_el_nino_pct, mean_anom_la_nina_pct]
+   - Slicer Links : gold dim_area, gold dim_item
+
+4. Global Food Security & Climate Vulnerability Map [Filled Choropleth Map]
+   - Location     : gold dim_area [area_name]
+   - Color Metric : Composite Food Security Risk Score (from Measures (2))
+   - Tooltips     : Production Weighted Yield Volatility,
+                    El Nino Mean Yield Anomaly Pct,
+                    La Nina Mean Yield Anomaly Pct (from Measures (2))
+   - Source Tables: gold fact_food_security_risk [risk_score],
+                    gold fact_yield_sensitivity [std_anom_pct, avg_production_t,
+                    mean_anom_el_nino_pct, mean_anom_la_nina_pct]
+   - Slicer Links : gold dim_area, gold dim_item
+
+
+--------------------------------------------------------------------------------
+DASHBOARD 4: Trend & Early Warning (Page 4)
+--------------------------------------------------------------------------------
+
+[Slicers]
+1. Select Nino Region (Dropdown Slicer)
+   - Direct Table : gold dim_nino_region [region_name]
+
+2. Intensity Threshold (Dropdown Slicer)
+   - Direct Table : gold dim_intensity [label]
+
+3. Crop Commodity (Dropdown Slicer)
+   - Direct Table : gold dim_item [item_name]
+
+[KPI Cards]
+4. Nino SST Anomaly (C)
+   - Measure      : Avg SST Anomaly C (from Measures (2))
+   - Source Table : gold fact_nino_region_sst [sst_anomaly]
+   - Slicer Links : gold dim_nino_region, gold dim_intensity (via dim_enso_event,
+                    fact_enso_monthly, dim_date)
+
+5. Rainfall Sensitivity (r)
+   - Measure      : Avg Rain Sensitivity r (from Measures (2))
+   - Source Table : gold fact_food_security_risk [rain_sensitivity]
+
+6. Production Volatility
+   - Measure      : Production Weighted Yield Volatility (from Measures (2))
+   - Source Table : gold fact_yield_sensitivity [std_anom_pct, avg_production_t]
+   - Slicer Link  : gold dim_item
+
+7. Historical Analogs
+   - Measure      : Total ENSO Events (from Measures (2))
+   - Source Table : gold dim_enso_event [event_id]
+   - Slicer Link  : gold dim_intensity
+
+[Charts / Graphs]
+8. Multi-Region SST Anomaly Timeline (Early Warning) [Marker-Only Line Chart]
+   - X-Axis Table : gold dim_date [month_start]
+   - Series/Legend: gold dim_nino_region [region_name]
+   - Measure      : Avg SST Anomaly C (from Measures (2))
+   - Source Table : gold fact_nino_region_sst [sst_anomaly]
+   - Slicer Links : gold dim_nino_region, gold dim_intensity (via dim_enso_event,
+                    fact_enso_monthly, dim_date)
+
+9. El Nino Mean Crop Yield Anomaly (%) [Clustered Bar Chart]
+   - Y-Axis Table : gold dim_item [item_name]
+   - Measure      : El Nino Mean Yield Anomaly Pct (from Measures (2))
+   - Source Table : gold fact_yield_sensitivity [mean_anom_el_nino_pct]
+
+10. La Nina Mean Crop Yield Anomaly (%) [Clustered Bar Chart]
+    - Y-Axis Table : gold dim_item [item_name]
+    - Measure      : La Nina Mean Yield Anomaly Pct (from Measures (2))
+    - Source Table : gold fact_yield_sensitivity [mean_anom_la_nina_pct]
+
+
+--------------------------------------------------------------------------------
+DASHBOARD 5: Food Security Impact (Page 5)
+--------------------------------------------------------------------------------
+
+[Slicers]
+1. Food Price Index (Dropdown Slicer)
+   - Direct Table : gold dim_food_index [index_name]
+
+2. ENSO Phase (Dropdown Slicer: El Nino / La Nina)
+   - Direct Table : gold dim_enso_phase [phase_name]
+
+3. Country Focus (Dropdown Slicer, 149 Scored Nations)
+   - Direct Table : gold dim_area [area_name]
+
+4. Crop Commodity (Dropdown Slicer, 6 Primary Crops)
+   - Direct Table : gold dim_item [item_name]
+
+[KPI Cards]
+5. Food Security Risk
+   - Measure      : Composite Food Security Risk Score (from Measures (2))
+   - Source Table : gold fact_food_security_risk [risk_score]
+   - Slicer Link  : gold dim_area
+
+6. Food Price Index (Nom.)
+   - Measure      : SubIndex FFPI Nominal (from Measures (2))
+   - Source Table : gold fact_food_price_monthly [nominal_index]
+   - Slicer Links : gold dim_food_index; gold dim_enso_phase (via dim_enso_event,
+                    fact_enso_monthly, dim_date)
+
+7. Food Inflation YoY (%)
+   - Measure      : SubIndex FFPI YoY Pct (from Measures (2))
+   - Source Table : gold fact_food_price_yoy [yoy_nominal_pct]
+   - Slicer Links : gold dim_food_index; gold dim_enso_phase (via dim_enso_event,
+                    fact_enso_monthly, dim_date)
+
+8. Peak Real Food Index
+   - Measure      : Headline FFPI Real (from Measures (2))
+   - Source Tables: gold fact_food_price_monthly [real_index],
+                    gold dim_food_index [is_headline = 1]
+   - Slicer Link  : gold dim_enso_phase (via dim_enso_event,
+                    fact_enso_monthly, dim_date)
+
+[Charts / Graphs]
+9. FAO Food Price Index YoY Inflation Trend (1990-2026) [Clustered Column Chart]
+   - X-Axis Table : gold dim_date [month_start]
+   - Measure      : SubIndex FFPI YoY Pct (from Measures (2))
+   - Source Table : gold fact_food_price_yoy [yoy_nominal_pct]
+   - Slicer Links : gold dim_food_index; gold dim_enso_phase (via dim_enso_event,
+                    fact_enso_monthly, dim_date)
+
+10. Food Inflation YoY (%): El Nino vs La Nina by Category [Grouped Bar Chart]
+    - Y-Axis Table : gold dim_food_index [index_name]
+    - Series/Legend: gold dim_enso_phase [phase_name]
+    - Measure      : SubIndex FFPI YoY Pct (from Measures (2))
+    - Source Table : gold fact_food_price_yoy [yoy_nominal_pct]
+    - Bridge Tables: gold dim_enso_event, gold fact_enso_monthly, gold dim_date
+
+11. Crop Yield Anomaly (%): El Nino vs La Nina by Crop [Grouped Bar Chart]
+    - Y-Axis Table : gold dim_item [item_name]
+    - Measures     : El Nino Mean Yield Anomaly Pct,
+                     La Nina Mean Yield Anomaly Pct (from Measures (2))
+    - Source Table : gold fact_yield_sensitivity [mean_anom_el_nino_pct,
+                     mean_anom_la_nina_pct]
+    - Slicer Links : gold dim_area, gold dim_item
+
+
+================================================================================
+SUMMARY: ALL TABLES REFERENCED ACROSS THE 5 DASHBOARDS
+================================================================================
+
+Dimension & Bridge Tables Used:
+- gold dim_area
+- gold dim_date
+- gold dim_enso_event
+- gold dim_enso_phase
+- gold dim_food_index
+- gold dim_intensity
+- gold dim_item
+- gold dim_location          (bridge between dim_area and precipitation facts)
+- gold dim_nino_region
+- gold dim_year
+
+Fact Tables Used:
+- gold fact_enso_monthly     (bridge between dim_enso_event and dim_date)
+- gold fact_food_price_monthly
+- gold fact_food_price_yoy
+- gold fact_food_security_risk
+- gold fact_nino_region_sst
+- gold fact_precip_anomaly
+- gold fact_precipitation
+- gold fact_yield_sensitivity
+
+Measures Table:
+- Measures (2)
+
+Model Tables NOT Bound in Current Visuals:
+- gold dim_element
+- gold dim_flag
+- gold fact_crop_production
+- gold fact_enso_year
+- gold fact_food_price_annual
+- gold fact_yield_anomaly
+- Historical Analogs
+- Lag Months Parameter
+================================================================================
