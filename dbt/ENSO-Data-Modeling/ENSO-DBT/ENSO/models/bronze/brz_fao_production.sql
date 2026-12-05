@@ -1,3 +1,5 @@
+{{ config(materialized='incremental') }}
+
 select
     try_cast(nullif(ltrim(rtrim(area_code)), '')    as int)            as area_code,
     nullif(ltrim(rtrim(area_code_m49)), '')                            as area_code_m49,
@@ -15,3 +17,7 @@ select
     try_cast(_loaded_at as datetime2(0))                               as _loaded_at,
     _source_file
 from {{ source('staging', 'fao_production') }}
+{% if is_incremental() %}
+-- only rows the loader added since the last dbt run (same datetime2(0) cast on both sides)
+where try_cast(_loaded_at as datetime2(0)) > (select max(_loaded_at) from {{ this }})
+{% endif %}

@@ -2,11 +2,12 @@
 data/collect_data.py - re-creates the project's data files, next to this script.
  
     python data/collect_data.py                    # everything
-    python data/collect_data.py --only nino gpcp   # selected sources only
+    python data/collect_data.py --only oni nino    # selected sources only (oni nino ffpi gpcp faostat)
     python data/collect_data.py --force            # ignore the freshness check
  
 Files written into the folder that contains this script:
  
+  oni     el-nino-southern-oscillation-enso-el-nino-and-la-nina-events.csv   <- HDX (NOAA CPC ONI events)
   nino    ENSO_NINO_data.csv   (yr,mon,nino12,nino12_anom,...)   <- NOAA CPC sstoi.indices
   ffpi    ffpi_monthly.csv     (month_date,ffpi,meat,...,sugar_real) <- FAO Food Price Index workbook
           (the downloaded .xlsx is only converted; add --keep-xlsx to keep ffpi-data-YYYY-MM.xlsx too)
@@ -37,12 +38,17 @@ URLS = {
     "nino": "https://www.cpc.ncep.noaa.gov/data/indices/sstoi.indices",
     "gpcp": ["https://psl.noaa.gov/thredds/fileServer/Datasets/gpcp/precip.mon.mean.nc",
              "https://downloads.psl.noaa.gov/Datasets/gpcp/precip.mon.mean.nc"],
+    # HDX resource id of the ENSO events CSV; the API returns its current download_url
+    "oni_api": "https://data.humdata.org/api/3/action/resource_show?id=2b97dd0a-2592-4c7e-8abd-6cbbcdf2f4b7",
     "ffpi_page": "https://www.fao.org/worldfoodsituation/foodpricesindex",
     "qcl": "https://bulks-faostat.fao.org/production/"
            "Production_Crops_Livestock_E_All_Data_(Normalized).zip",
 }
  
 # File names (exactly as in the repository)
+ONI_FILE = "el-nino-southern-oscillation-enso-el-nino-and-la-nina-events.csv"
+ONI_COLS = ["date", "TOTAL", "ClimAdjust", "ANOM", "ANOM_trimester",
+            "ANOM_trimester_round", "phase_trimester", "phase_event"]
 NINO_FILE = "ENSO_NINO_data.csv"
 FFPI_FILE = "ffpi_monthly.csv"
 GPCP_FILE = "gpcp_monthly_precipitation.csv"
@@ -90,7 +96,46 @@ def download(urls: str | list[str], dest: Path, retries: int = 3) -> Path:
     raise RuntimeError(f"download failed ({err})")
  
  
-# ------------------------------------------------------------------ Nino indices (xlsx)
+# ------------------------------------------------------------------ ONI / ENSO events (HDX csv)
+def find_oni_link(args) -> str:
+    """Ask the HDX API for the resource's current download URL (the file name can change)."""
+    r = requests.get(URLS["oni_api"], headers=UA, timeout=60)
+    r.raise_for_status()
+    res = r.json().get("result") or {}
+    url = res.get("download_url") or res.get("url")
+    if not url:
+        raise RuntimeError("HDX API returned no download_url - use --oni-url or --oni-file")
+    return url
+
+
+def check_oni(path: Path) -> pd.DataFrame:
+    df = pd.read_csv(path)
+    if list(df.columns) != ONI_COLS:
+        raise ValueError(f"unexpected columns in the events file: {list(df.columns)}")
+    d = pd.to_datetime(df["date"], errors="coerce")
+    if d.isna().any() or d.dt.to_period("M").duplicated().any():
+        raise ValueError("events file has bad or duplicated months")
+    return df
+
+
+def run_oni(args) -> None:
+    target = DATA / ONI_FILE
+    if args.oni_file:
+        src = Path(args.oni_file)
+        df = check_oni(src)
+        shutil.copyfile(src, target)
+    elif is_fresh(target, 7, args.force):
+        log(f"  up to date: {target.name} (refreshed every 7 days; use --force)")
+        return
+    else:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = download(args.oni_url or find_oni_link(args), Path(tmp) / "oni.csv")
+            df = check_oni(src)            # only replace the committed file if the new one is valid
+            shutil.copyfile(src, target)
+    log(f"  -> {target.name}  ({len(df):,} rows, {str(df['date'].iloc[0])[:7]} -> {str(df['date'].iloc[-1])[:7]})")
+
+
+# ------------------------------------------------------------------ Nino indices (CPC text file)
 NINO_COLS = ["YR", "MON", "NINO1+2", "NINO1+2_ANOM", "NINO3", "NINO3_ANOM",
              "NINO4", "NINO4_ANOM", "NINO3.4", "NINO3.4_ANOM"]
 NINO_CSV_COLS = ["yr", "mon", "nino12", "nino12_anom", "nino3", "nino3_anom",
@@ -188,7 +233,14 @@ def run_ffpi(args) -> None:
 def extract_gpcp(nc_path: Path) -> pd.DataFrame:
     import xarray as xr
  
-    ds = xr.open_dataset(nc_path)
+    # the file's time unit ("days since 1800-01-01 00:00:00 0:00") has a stray " 0:00" that newer
+    # xarray/cftime versions refuse to parse, so decode the time axis by hand
+    ds = xr.open_dataset(nc_path, decode_times=False)
+    units = ds["time"].attrs.get("units", "days since 1800-01-01")
+    m = re.match(r"\s*days\s+since\s+(\d{4})-(\d{1,2})-(\d{1,2})", units)
+    if not m:
+        raise ValueError(f"unexpected GPCP time units: {units!r}")
+    ds = ds.assign_coords(time=pd.Timestamp(int(m.group(1)), int(m.group(2)), int(m.group(3))) + pd.to_timedelta(ds["time"].values, unit="D"))
     lat = next(n for n in ("lat", "latitude") if n in ds.coords)
     lon = next(n for n in ("lon", "longitude") if n in ds.coords)
     var = "precip" if "precip" in ds else next(iter(ds.data_vars))
@@ -201,12 +253,13 @@ def extract_gpcp(nc_path: Path) -> pd.DataFrame:
             "country": country, "original_lat": plat, "original_lon": plon,
             "grid_lat": float(s[lat]), "grid_lon": float(s[lon]),
             "precipitation_mm_per_day": s.values.astype("float32")}))
+    ds.close()      # release the file, otherwise Windows cannot delete the temp folder (WinError 267)
     return pd.concat(frames, ignore_index=True)
  
  
 def run_gpcp(args) -> None:
     target = DATA / GPCP_FILE
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         nc = download(URLS["gpcp"], Path(tmp) / "precip.mon.mean.nc")
         df = extract_gpcp(nc)
     df.to_csv(target, index=False, lineterminator="\n")
@@ -239,7 +292,7 @@ def run_faostat(args) -> None:
  
  
 # ------------------------------------------------------------------ main
-RUNNERS = {"nino": run_nino, "ffpi": run_ffpi,
+RUNNERS = {"oni": run_oni, "nino": run_nino, "ffpi": run_ffpi,
            "gpcp": run_gpcp, "faostat": run_faostat}
  
  
@@ -247,6 +300,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", nargs="+", choices=RUNNERS, help="run only these sources")
     ap.add_argument("--force", action="store_true", help="ignore the freshness checks")
+    ap.add_argument("--oni-url", help="direct URL of the HDX events CSV (skips the HDX API lookup)")
+    ap.add_argument("--oni-file", help="validate and copy a local events CSV instead of downloading")
     ap.add_argument("--ffpi-url", help="direct URL of the FFPI .xlsx (skips page scraping)")
     ap.add_argument("--ffpi-file", help="convert a local FFPI .xlsx instead of downloading")
     ap.add_argument("--keep-xlsx", action="store_true", help="also keep the downloaded FFPI workbook next to the CSV")
